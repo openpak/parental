@@ -36,3 +36,12 @@ Module `github.com/openpak/parental`, image `ghcr.io/openpak/parental` (static, 
 uid 10001). Release by pushing a `vX.Y.Z` tag (`.github/workflows/release.yml`; tags and
 manual dispatch only). The account core's `account` and
 `events` contracts come from `github.com/openpak/account-api`.
+
+## Production (2026-11-01)
+
+Quadlet `openpak-parental.container` (`ghcr.io/openpak/parental:latest`, `AutoUpdate=registry`, pinned IP), database
+and role `parental`, everything else from the shared `deploy/.env`: `PARENTAL_DATABASE_URL`, `PARENTAL_INTERNAL_KEY`
+(the website), `PARENTAL_BLOB_KEY`, `PARENTAL_CORE_INTERNAL_KEY` and `PARENTAL_ADAPTER_KEYS`
+(`switch=`, `wiiu=`, `pakka=`, `website=`). Consumers: nx-share (`NX_PARENTAL_ADDR`, `NX_PARENTAL_KEY`), OpenVerse
+(`PN_MIIVERSE_API_PARENTAL_ADDRESS/KEY`), the website (`PARENTAL_GRPC_ADDR`, `PARENTAL_HTTP_URL`, `WEBSITE_PARENTAL_KEY`;
+it also gates Pakka and the Discord lookup). nx-pctl still keeps its own file store (`NX_PCTL_BACKEND` unset).

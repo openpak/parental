@@ -8,6 +8,11 @@ the namespace (`PARENTAL_ADAPTER_KEYS`, `switch=…`), and every device call is 
 `DeleteDevice`, `IngestUsage`, `ListUsage`, `PollEvents`, `SubscribeEvents`. The comments in
 `proto/openpak/parental/v1/parental.proto` are the contract.
 
+`GetProfile.openverse` is the effective OpenVerse access every consumer follows: `read_post` for an
+account nobody supervises, otherwise the parent's `openverse` profile key (`off`, `read`,
+`read_post`; `off` when never set). A consumer that cannot reach the core treats the account as
+supervised with OpenVerse `off`.
+
 ## HTTP (port 20170)
 
 For the website and app. Every route but `GET /healthz` needs the website's
