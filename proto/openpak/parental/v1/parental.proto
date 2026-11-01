@@ -58,6 +58,9 @@ message GetProfileResponse {
   uint64 profile_version = 3;    // 0 when none was set
   string override_json = 4;      // the caller namespace's override; "{}" when none
   uint64 override_version = 5;
+  // Effective OpenVerse access: "read_post" for an account nobody supervises, otherwise the
+  // profile's openverse level ("off" when it was never set).
+  string openverse = 6;
 }
 
 message Device {

@@ -2,7 +2,11 @@
 
 `git log` stays the source of truth; this file is the readable summary.
 
-## Unreleased (v0.1.0)
+## v0.1.0
+
+- Profile key `openverse` (`off`, `read`, `read_post`): the parent-controlled OpenVerse access of a
+  supervised account, off when never set. `GetProfile` returns the effective level in `openverse`
+  (`read_post` for an account nobody supervises).
 
 - First version: the console-neutral parental-controls core. Postgres with embedded
   migrations; supervision (owner and guardians, invite and accept), v1 restriction profiles,

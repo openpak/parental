@@ -19,6 +19,32 @@ type Profile struct {
 	Titles        *Titles        `json:"titles,omitempty"`
 	Communication *Communication `json:"communication,omitempty"`
 	Store         *Store         `json:"store,omitempty"`
+	// OpenVerse is the account-level OpenVerse access: off, read or read_post. Absent means
+	// off for a supervised account (see OpenVerseLevel).
+	OpenVerse string `json:"openverse,omitempty"`
+}
+
+// OpenVerse levels a parent can set.
+const (
+	OpenVerseOff      = "off"
+	OpenVerseRead     = "read"
+	OpenVerseReadPost = "read_post"
+)
+
+// OpenVerseLevel is the effective OpenVerse access of a supervised member whose profile
+// document is doc. An absent, unreadable or unknown value is off: fail closed.
+func OpenVerseLevel(doc []byte) string {
+	var p struct {
+		OpenVerse string `json:"openverse"`
+	}
+	if json.Unmarshal(doc, &p) != nil {
+		return OpenVerseOff
+	}
+	switch p.OpenVerse {
+	case OpenVerseRead, OpenVerseReadPost:
+		return p.OpenVerse
+	}
+	return OpenVerseOff
 }
 
 type Bedtime struct {
@@ -121,6 +147,9 @@ func titles(path string, ts []Title) error {
 }
 
 func (p *Profile) validate() error {
+	if err := oneOf("openverse", p.OpenVerse, OpenVerseOff, OpenVerseRead, OpenVerseReadPost); err != nil {
+		return err
+	}
 	if p.RatingAge != nil && (*p.RatingAge < 0 || *p.RatingAge > 21) {
 		return bad("rating_age", "must be 0 to 21")
 	}

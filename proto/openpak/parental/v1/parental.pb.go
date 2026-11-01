@@ -236,8 +236,11 @@ type GetProfileResponse struct {
 	ProfileVersion  uint64                 `protobuf:"varint,3,opt,name=profile_version,json=profileVersion,proto3" json:"profile_version,omitempty"` // 0 when none was set
 	OverrideJson    string                 `protobuf:"bytes,4,opt,name=override_json,json=overrideJson,proto3" json:"override_json,omitempty"`        // the caller namespace's override; "{}" when none
 	OverrideVersion uint64                 `protobuf:"varint,5,opt,name=override_version,json=overrideVersion,proto3" json:"override_version,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Effective OpenVerse access: "read_post" for an account nobody supervises, otherwise the
+	// profile's openverse level ("off" when it was never set).
+	Openverse     string `protobuf:"bytes,6,opt,name=openverse,proto3" json:"openverse,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetProfileResponse) Reset() {
@@ -303,6 +306,13 @@ func (x *GetProfileResponse) GetOverrideVersion() uint64 {
 		return x.OverrideVersion
 	}
 	return 0
+}
+
+func (x *GetProfileResponse) GetOpenverse() string {
+	if x != nil {
+		return x.Openverse
+	}
+	return ""
 }
 
 type Device struct {
@@ -1392,7 +1402,7 @@ const file_openpak_parental_v1_parental_proto_rawDesc = "" +
 	"\rsupervised_by\x18\x01 \x03(\v2 .openpak.parental.v1.SupervisionR\fsupervisedBy\x12B\n" +
 	"\vsupervising\x18\x02 \x03(\v2 .openpak.parental.v1.SupervisionR\vsupervising\"0\n" +
 	"\x11GetProfileRequest\x12\x1b\n" +
-	"\tmember_id\x18\x01 \x01(\tR\bmemberId\"\xd0\x01\n" +
+	"\tmember_id\x18\x01 \x01(\tR\bmemberId\"\xee\x01\n" +
 	"\x12GetProfileResponse\x12\x1e\n" +
 	"\n" +
 	"supervised\x18\x01 \x01(\bR\n" +
@@ -1400,7 +1410,8 @@ const file_openpak_parental_v1_parental_proto_rawDesc = "" +
 	"\fprofile_json\x18\x02 \x01(\tR\vprofileJson\x12'\n" +
 	"\x0fprofile_version\x18\x03 \x01(\x04R\x0eprofileVersion\x12#\n" +
 	"\roverride_json\x18\x04 \x01(\tR\foverrideJson\x12)\n" +
-	"\x10override_version\x18\x05 \x01(\x04R\x0foverrideVersion\"\xef\x02\n" +
+	"\x10override_version\x18\x05 \x01(\x04R\x0foverrideVersion\x12\x1c\n" +
+	"\topenverse\x18\x06 \x01(\tR\topenverse\"\xef\x02\n" +
 	"\x06Device\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +

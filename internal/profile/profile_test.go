@@ -78,3 +78,20 @@ func TestOverride(t *testing.T) {
 		t.Fatal("namespace check")
 	}
 }
+
+func TestOpenVerseLevel(t *testing.T) {
+	for doc, want := range map[string]string{
+		`{}`: "off", `{"openverse":"off"}`: "off", `{"openverse":"read"}`: "read",
+		`{"openverse":"read_post"}`: "read_post", `{"openverse":"bogus"}`: "off", `not json`: "off",
+	} {
+		if got := OpenVerseLevel([]byte(doc)); got != want {
+			t.Errorf("%s: got %s want %s", doc, got, want)
+		}
+	}
+	if _, _, err := Parse([]byte(`{"openverse":"read_post"}`)); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := Parse([]byte(`{"openverse":"yes"}`)); err == nil {
+		t.Fatal("unknown level accepted")
+	}
+}

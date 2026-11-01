@@ -164,8 +164,12 @@ func (s *Server) GetProfile(ctx context.Context, req *parentalv1.GetProfileReque
 	if err != nil {
 		return nil, mapErr(err)
 	}
+	level := profile.OpenVerseReadPost
+	if sup {
+		level = profile.OpenVerseLevel(p.JSON)
+	}
 	return &parentalv1.GetProfileResponse{Supervised: sup, ProfileJson: string(p.JSON), ProfileVersion: p.Version,
-		OverrideJson: string(o.JSON), OverrideVersion: o.Version}, nil
+		OverrideJson: string(o.JSON), OverrideVersion: o.Version, Openverse: level}, nil
 }
 
 func pbDevice(d store.Device) *parentalv1.Device {

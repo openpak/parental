@@ -63,11 +63,12 @@ Profile document, v1 (every key optional; absent means "not restricted"):
     "free_communication": "restricted",
     "free_communication_titles": [{"namespace": "switch", "title_id": "0100000000010000"}]
   },
+  "openverse": "read",
   "store": {"purchases": "blocked", "spending_limit": {"amount_minor": 2000, "currency": "EUR", "period": "month"}}
 }
 ```
 
-Validation (refused with the failing path, nothing stored): unknown keys; `rating_age`
+Validation (refused with the failing path, nothing stored): unknown keys; `openverse` `off|read|read_post` (a supervised account with no value is `off`; `GetProfile.openverse` is the effective level); `rating_age`
 0..21; `play_time` keys `mon`..`sun`, minutes 0..1440; `bedtime` both times `HH:MM`; at
 most 500 titles per list, `namespace` `[a-z0-9-]{1,32}`, `title_id` `[A-Za-z0-9._-]{1,64}`;
 `communication.mode` `unrestricted|friends_only|none`; `friend_requests` `allowed|blocked`;
