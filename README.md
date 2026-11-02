@@ -28,7 +28,6 @@ go run ./cmd/parental
 
 - [Protocol](docs/protocol.md)
 - [Deploy](docs/deploy.md)
-- [Notes](docs/notes.md)
 - [Design](docs/design.md)
 
 ## Licence
