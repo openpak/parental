@@ -1,7 +1,5 @@
 # parental: design
 
-Status: design for v0.1.0, written before the code (2026-10-23). Nothing here is deployed.
-
 The console-neutral parental-controls core. It holds parental controls as **account-level
 data** keyed by the account core's permanent account id, the way the account core holds
 accounts, friends and presence: networks (Switch now; Wii U/3DS, Xbox, PS3 later) read what
@@ -283,8 +281,8 @@ Decided 2026-10-23 (defaults, revisit freely):
    `/internal/pctl` stays the Switch device surface.
 5. **PIN at rest.** First decided as plain in the device blob; changed 2026-10-24 (owner):
    the device blob is sealed with AES-256-GCM (section 7), and nx-pctl seals its file.
-6. **Ports.** 20170 (parental) and 20160 (voice) are to be registered in the workspace
-   the port plan (https://docs.openpak.org/contributors/ports/); the lines are listed in next-session.md (that repo is not edited here).
+6. **Ports.** 20170 (parental) and 20160 (voice) are registered in
+   the port plan (https://docs.openpak.org/contributors/ports/).
 
 ## 9. nx-pctl cutover plan
 

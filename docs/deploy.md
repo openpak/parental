@@ -37,7 +37,7 @@ uid 10001). Release by pushing a `vX.Y.Z` tag (`.github/workflows/release.yml`; 
 manual dispatch only). The account core's `account` and
 `events` contracts come from `github.com/openpak/account-api`.
 
-## Production (2026-11-01)
+## Production
 
 Quadlet `openpak-parental.container` (`ghcr.io/openpak/parental:latest`, `AutoUpdate=registry`, pinned IP), database
 and role `parental`, everything else from the shared `deploy/.env`: `PARENTAL_DATABASE_URL`, `PARENTAL_INTERNAL_KEY`

@@ -10,17 +10,6 @@ adapters (`nx-pctl` for the Switch); nothing console-shaped is interpreted here.
 Design, data model, event contract, per-network mapping and the nx-pctl cutover plan:
 [docs/design.md](design.md).
 
-## What exists, what does not
-
-| Part | State |
-| --- | --- |
-| Supervision (owner + guardians, invite/accept), profiles, overrides, audit, events | built, integration tested (v0.1.0, unreleased) |
-| Device records, pairing codes with TTL, usage ingestion, account-deletion purge | built, integration tested |
-| nx-pctl adapter (`NX_PCTL_BACKEND=parental`) and importer | built and tested on nx-pctl's branch `parental-core-adapter`; **off by default, enabled nowhere** |
-| Deriving a Switch console setting from a profile | not built (design section 8, decision 3) |
-| Website / app screens on this API | not built |
-| Wii U/3DS, Xbox, PS3 adapters | not built (TODO rows in the mapping table) |
-
 ## Rules
 
 - A member accepts an owner invite; a guardian accepts its own invite. Pending grants nothing.
