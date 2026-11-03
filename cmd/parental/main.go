@@ -26,6 +26,8 @@ import (
 	"github.com/openpak/parental/internal/blobseal"
 	"github.com/openpak/parental/internal/core"
 	"github.com/openpak/parental/internal/grpcapi"
+	"github.com/openpak/parental/internal/grpclog"
+	"github.com/openpak/parental/internal/httplog"
 	"github.com/openpak/parental/internal/store"
 	"github.com/openpak/parental/internal/web"
 	parentalv1 "github.com/openpak/parental/proto/openpak/parental/v1"
@@ -144,7 +146,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	gs := grpc.NewServer(grpc.UnaryInterceptor(api.Unary()), grpc.StreamInterceptor(api.Stream()))
+	gs := grpc.NewServer(grpc.ChainUnaryInterceptor(grpclog.Unary, api.Unary()), grpc.StreamInterceptor(api.Stream()))
 	parentalv1.RegisterParentalServer(gs, api)
 	hs := health.NewServer()
 	hs.SetServingStatus("parental", healthv1.HealthCheckResponse_SERVING)
@@ -159,7 +161,7 @@ func run() error {
 
 	srv := &http.Server{
 		Addr:              env("PARENTAL_HTTP_ADDR", "127.0.0.1:20170"),
-		Handler:           (&web.Server{Store: st, Core: cc, Key: webKey}).Handler(),
+		Handler:           httplog.Middleware((&web.Server{Store: st, Core: cc, Key: webKey}).Handler()),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
