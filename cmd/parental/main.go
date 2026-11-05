@@ -83,6 +83,9 @@ func main() {
 }
 
 func run() error {
+	if len(os.Args) > 1 && os.Args[1] == "rekey" {
+		return rekey()
+	}
 	dbURL, err := secret("PARENTAL_DATABASE_URL")
 	if err != nil || dbURL == "" {
 		return fmt.Errorf("parental: PARENTAL_DATABASE_URL (or _FILE) is required: %v", err)
@@ -186,4 +189,33 @@ func run() error {
 	sd, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	return srv.Shutdown(sd)
+}
+
+// rekey is `parental rekey`: every device blob moves from PARENTAL_BLOB_KEY_OLD to
+// PARENTAL_BLOB_KEY in one transaction. Run it with the service stopped, then start the
+// service on the new key. It prints counts only.
+func rekey() error {
+	dbURL, err := secret("PARENTAL_DATABASE_URL")
+	if err != nil || dbURL == "" {
+		return fmt.Errorf("parental: PARENTAL_DATABASE_URL (or _FILE) is required: %v", err)
+	}
+	newV, err := secret("PARENTAL_BLOB_KEY")
+	if err != nil || newV == "" {
+		return fmt.Errorf("parental: rekey: PARENTAL_BLOB_KEY (the new key) is required: %v", err)
+	}
+	oldV, err := secret("PARENTAL_BLOB_KEY_OLD")
+	if err != nil || oldV == "" {
+		return fmt.Errorf("parental: rekey: PARENTAL_BLOB_KEY_OLD is required: %v", err)
+	}
+	newK, err := blobseal.Parse(newV)
+	if err != nil {
+		return fmt.Errorf("parental: PARENTAL_BLOB_KEY: %w", err)
+	}
+	oldK, err := blobseal.Parse(oldV)
+	if err != nil {
+		return fmt.Errorf("parental: PARENTAL_BLOB_KEY_OLD: %w", err)
+	}
+	res, err := store.Rekey(context.Background(), dbURL, oldK, newK)
+	fmt.Printf("rekey: %d device blob(s), %d re-sealed, %d already on the new key, %d sealed from clear; err=%v\n", res.Total, res.Rekeyed, res.AlreadyNew, res.Sealed, err)
+	return err
 }

@@ -42,6 +42,6 @@ manual dispatch only). The account core's `account` and
 Quadlet `openpak-parental.container` (`ghcr.io/openpak/parental:latest`, `AutoUpdate=registry`, pinned IP), database
 and role `parental`, everything else from the shared `deploy/.env`: `PARENTAL_DATABASE_URL`, `PARENTAL_INTERNAL_KEY`
 (the website), `PARENTAL_BLOB_KEY`, `PARENTAL_CORE_INTERNAL_KEY` and `PARENTAL_ADAPTER_KEYS`
-(`switch=`, `wiiu=`, `pakka=`, `website=`). Consumers: nx-share (`NX_PARENTAL_ADDR`, `NX_PARENTAL_KEY`), OpenVerse
+(`switch=`, `wiiu=`, `pakka=`, `website=`). Changing `PARENTAL_BLOB_KEY`: stop the service, run `parental rekey` once with `PARENTAL_BLOB_KEY_OLD` set to the previous key, start the service on the new key. Consumers: nx-share (`NX_PARENTAL_ADDR`, `NX_PARENTAL_KEY`), OpenVerse
 (`PN_MIIVERSE_API_PARENTAL_ADDRESS/KEY`), the website (`PARENTAL_GRPC_ADDR`, `PARENTAL_HTTP_URL`, `WEBSITE_PARENTAL_KEY`;
 it also gates Pakka and the Discord lookup). nx-pctl still keeps its own file store (`NX_PCTL_BACKEND` unset).

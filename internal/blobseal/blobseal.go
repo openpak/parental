@@ -96,3 +96,50 @@ func Open(k *Key, namespace, ref string, b []byte) ([]byte, error) {
 	}
 	return plain, nil
 }
+
+// Outcome of Reseal.
+const (
+	Rekeyed    = "rekeyed"     // was sealed under the old key, now under the new one
+	AlreadyNew = "already-new" // already sealed under the new key, left as it is
+	Sealed     = "sealed"      // was in clear, now sealed under the new key
+)
+
+// Reseal moves one blob to newK. A blob sealed under oldK is opened and sealed again; one
+// already under newK is returned as it is, so a run that was interrupted can be repeated;
+// one in clear is sealed under newK. A blob sealed under any other key is an error. The
+// result is opened under newK before it is returned.
+func Reseal(oldK, newK *Key, namespace, ref string, b []byte) ([]byte, string, error) {
+	if oldK == nil || newK == nil || oldK.ID == newK.ID {
+		return nil, "", errors.New("blobseal: reseal needs an old and a new key that differ")
+	}
+	var how string
+	var plain []byte
+	if !IsSealed(b) {
+		plain, how = b, Sealed
+	} else {
+		var e envelope
+		if err := json.Unmarshal(b, &e); err != nil {
+			return nil, "", errors.New("blobseal: corrupt sealed blob")
+		}
+		switch e.KID {
+		case newK.ID:
+			if _, err := Open(newK, namespace, ref, b); err != nil {
+				return nil, "", err
+			}
+			return b, AlreadyNew, nil
+		case oldK.ID:
+			p, err := Open(oldK, namespace, ref, b)
+			if err != nil {
+				return nil, "", err
+			}
+			plain, how = p, Rekeyed
+		default:
+			return nil, "", fmt.Errorf("blobseal: sealed under key %s, which is neither the old (%s) nor the new (%s) key", e.KID, oldK.ID, newK.ID)
+		}
+	}
+	out := newK.Seal(namespace, ref, plain)
+	if got, err := Open(newK, namespace, ref, out); err != nil || string(got) != string(plain) {
+		return nil, "", errors.New("blobseal: the re-sealed blob does not open under the new key")
+	}
+	return out, how, nil
+}

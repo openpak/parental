@@ -2,6 +2,9 @@
 
 `git log` stays the source of truth; this file is the readable summary.
 
+## v0.2.1 — 2026-11-05
+- `parental rekey`: moves every device blob from `PARENTAL_BLOB_KEY_OLD` to `PARENTAL_BLOB_KEY` in one transaction (all or nothing), each blob opened under the new key before commit; repeatable, prints counts only. Run with the service stopped, then start it on the new key. `blobseal.Reseal` is the per-blob step
+
 ## v0.2.0 — 2026-11-03
 - Per-request logging: one slog line per HTTP request (method, path, status, ms) and per gRPC unary call (method, code, ms) on stderr via internal/httplog. Query strings, headers and bodies are never logged; /healthz and /metrics are skipped.
 

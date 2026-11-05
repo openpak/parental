@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/openpak/parental/internal/blobseal"
 )
@@ -512,4 +513,58 @@ func (s *Store) sealDevices(ctx context.Context) (int, error) {
 		return nil
 	})
 	return n, err
+}
+
+// RekeyResult counts what Rekey did; it never carries a key or a blob.
+type RekeyResult struct{ Total, Rekeyed, AlreadyNew, Sealed int }
+
+// Rekey moves every device blob from oldKey to newKey in one transaction (all or nothing),
+// without running the start-up migrations. Run it with the service stopped. Each blob is
+// opened under the new key before the transaction commits; repeating it is harmless.
+func Rekey(ctx context.Context, url string, oldKey, newKey *blobseal.Key) (RekeyResult, error) {
+	var res RekeyResult
+	pool, err := pgxpool.New(ctx, url)
+	if err != nil {
+		return res, fmt.Errorf("store: connect: %w", err)
+	}
+	defer pool.Close()
+	err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT id::text, namespace, device_ref, state FROM devices ORDER BY id FOR UPDATE`)
+		if err != nil {
+			return err
+		}
+		type row struct {
+			id, ns, ref string
+			state       []byte
+		}
+		all, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (row, error) {
+			var v row
+			err := r.Scan(&v.id, &v.ns, &v.ref, &v.state)
+			return v, err
+		})
+		if err != nil {
+			return err
+		}
+		res = RekeyResult{Total: len(all)}
+		for _, v := range all {
+			out, how, err := blobseal.Reseal(oldKey, newKey, v.ns, v.ref, v.state)
+			if err != nil {
+				return fmt.Errorf("store: device %s: %w", v.id, err)
+			}
+			switch how {
+			case blobseal.AlreadyNew:
+				res.AlreadyNew++
+				continue
+			case blobseal.Sealed:
+				res.Sealed++
+			default:
+				res.Rekeyed++
+			}
+			if _, err := tx.Exec(ctx, `UPDATE devices SET state = $2 WHERE id = $1`, v.id, out); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	return res, err
 }

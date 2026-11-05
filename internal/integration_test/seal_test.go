@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"os"
 	"testing"
@@ -133,5 +134,74 @@ func TestDeviceBlobsAreSealedAtRest(t *testing.T) {
 	if s, err := store.Open(ctx, url, blobKey(t)); err == nil {
 		s.Close()
 		t.Fatalf("started with another key on sealed rows")
+	}
+}
+
+// A key change: Rekey moves every blob to the new key in one transaction, the service then
+// starts on the new key and reads what it read before, the old key no longer starts it, and
+// a second run changes nothing.
+func TestRekeyMovesDeviceBlobsToTheNewKey(t *testing.T) {
+	url, conn := freshDB(t)
+	ctx := context.Background()
+	oldK, newK := blobKey(t), blobKey(t)
+	st, err := store.Open(ctx, url, oldK)
+	if err != nil {
+		t.Fatal(err)
+	}
+	refs := []string{"00000000000000b1", "00000000000000b2"}
+	blob := []byte(`{"moonId":170,"unlockCode":"4826"}`)
+	before := map[string][]byte{}
+	for _, ref := range refs {
+		if _, err := st.PutDevice(ctx, parent, store.Device{Namespace: "switch", Ref: ref, Owner: parent, State: blob}, 0); err != nil {
+			t.Fatal(err)
+		}
+		d, _ := st.GetDevice(ctx, "switch", ref)
+		before[ref] = d.State
+	}
+	st.Close()
+
+	res, err := store.Rekey(ctx, url, oldK, newK)
+	if err != nil || res.Total != 2 || res.Rekeyed != 2 {
+		t.Fatalf("res=%+v err=%v", res, err)
+	}
+	for _, ref := range refs {
+		raw := rawState(t, conn, ref)
+		if !blobseal.IsSealed(raw) || bytes.Contains(raw, []byte("4826")) {
+			t.Fatalf("row %s is not sealed after the rekey", ref)
+		}
+	}
+	if s, err := store.Open(ctx, url, oldK); err == nil {
+		s.Close()
+		t.Fatalf("started on the old key after the rekey")
+	}
+	st, err = store.Open(ctx, url, newK)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, ref := range refs {
+		d, err := st.GetDevice(ctx, "switch", ref)
+		if err != nil || !bytes.Equal(d.State, before[ref]) {
+			t.Fatalf("%s reads %s after the rekey, %s before (err %v)", ref, d.State, before[ref], err)
+		}
+	}
+	st.Close()
+	res, err = store.Rekey(ctx, url, oldK, newK)
+	if err != nil || res.AlreadyNew != 2 || res.Rekeyed != 0 {
+		t.Fatalf("second run res=%+v err=%v", res, err)
+	}
+	// A row sealed under a third key makes the whole run roll back.
+	third := blobKey(t)
+	if _, err := conn.Exec(ctx, `UPDATE devices SET state = $2::jsonb WHERE device_ref = $1`, refs[0], string(third.Seal("switch", refs[0], blob))); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Rekey(ctx, url, newK, blobKey(t)); err == nil {
+		t.Fatalf("a row under a third key must fail the run")
+	}
+	if blobseal.IsSealed(rawState(t, conn, refs[1])) {
+		var e struct{ KID string }
+		_ = json.Unmarshal(rawState(t, conn, refs[1]), &e)
+		if e.KID != newK.ID {
+			t.Fatalf("the failed run left a partial change")
+		}
 	}
 }
