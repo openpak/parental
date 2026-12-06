@@ -30,6 +30,19 @@ go run ./cmd/parental
 - [Deploy](docs/deploy.md)
 - [Design](docs/design.md)
 
+## Local testing and contributing
+
+Run the clean-checkout check without owner credentials or production access:
+
+```sh
+GOWORK=off go vet ./... && GOWORK=off go test -race ./...
+```
+
+Use `example.env` and a throwaway local PostgreSQL for local runs.
+
+- **Quickstart & starter tasks:** [Repository quickstarts](https://docs.openpak.org/contributors/quickstarts/) · [Contributor backlog](https://docs.openpak.org/contributors/backlog/) · [Ports](https://docs.openpak.org/contributors/ports/)
+- **Owner & triage:** `core` team · [Issues](https://github.com/openpak/parental/issues) · [CONTRIBUTING.md](https://github.com/openpak/.github/blob/main/CONTRIBUTING.md) · [SECURITY.md](https://github.com/openpak/.github/blob/main/SECURITY.md)
+
 ## Licence
 
 AGPL-3.0-only. See [LICENSE](LICENSE).
