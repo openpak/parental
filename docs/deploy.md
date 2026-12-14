@@ -45,3 +45,9 @@ and role `parental`, everything else from the shared `deploy/.env`: `PARENTAL_DA
 (`switch=`, `wiiu=`, `pakka=`, `website=`). Changing `PARENTAL_BLOB_KEY`: stop the service, run `parental rekey` once with `PARENTAL_BLOB_KEY_OLD` set to the previous key, start the service on the new key. Consumers: nx-share (`NX_PARENTAL_ADDR`, `NX_PARENTAL_KEY`), OpenVerse
 (`PN_MIIVERSE_API_PARENTAL_ADDRESS/KEY`), the website (`PARENTAL_GRPC_ADDR`, `PARENTAL_HTTP_URL`, `WEBSITE_PARENTAL_KEY`;
 it also gates Pakka and the Discord lookup). nx-pctl still keeps its own file store (`NX_PCTL_BACKEND` unset).
+
+## Process termination
+
+Send `SIGTERM` or `SIGINT` and allow at least ten seconds before forcing a stop.
+Allow active requests up to six seconds to finish. Long-lived connections can close at the deadline.
+Check the service logs before retrying interrupted writes.

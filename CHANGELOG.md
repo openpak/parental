@@ -2,6 +2,10 @@
 
 `git log` stays the source of truth; this file is the readable summary.
 
+## v0.2.3 — 2026-12-14
+
+- Handle termination during service restarts. Allow active requests up to six seconds to finish. Long-lived connections can close at the deadline.
+
 ## v0.2.1 — 2026-11-05
 - `parental rekey`: moves every device blob from `PARENTAL_BLOB_KEY_OLD` to `PARENTAL_BLOB_KEY` in one transaction (all or nothing), each blob opened under the new key before commit; repeatable, prints counts only. Run with the service stopped, then start it on the new key. `blobseal.Reseal` is the per-blob step
 

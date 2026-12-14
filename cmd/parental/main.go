@@ -154,13 +154,8 @@ func run() error {
 	hs := health.NewServer()
 	hs.SetServingStatus("parental", healthv1.HealthCheckResponse_SERVING)
 	healthv1.RegisterHealthServer(gs, hs)
-	go func() {
-		log.Printf("parental: grpc on %s (adapters: %d)", lis.Addr(), len(keys))
-		if err := gs.Serve(lis); err != nil {
-			log.Printf("parental: grpc: %v", err)
-			stop()
-		}
-	}()
+	errs := make(chan error, 2)
+	go func() { errs <- gs.Serve(lis) }()
 
 	srv := &http.Server{
 		Addr:              env("PARENTAL_HTTP_ADDR", "127.0.0.1:20170"),
@@ -169,26 +164,17 @@ func run() error {
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
 	}
-	go func() {
-		log.Printf("parental: http on %s", srv.Addr)
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			log.Printf("parental: http: %v", err)
-			stop()
-		}
-	}()
-
-	<-ctx.Done()
-	// Event subscriptions never end on their own; give unary calls 5 s.
-	done := make(chan struct{})
-	go func() { gs.GracefulStop(); close(done) }()
+	log.Printf("listening: grpc=%s http=%s", lis.Addr(), srv.Addr)
+	go func() { errs <- srv.ListenAndServe() }()
 	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		gs.Stop()
+	case err := <-errs:
+		return err
+	case <-ctx.Done():
 	}
-	sd, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	return srv.Shutdown(sd)
+	stop()
+	hs.Shutdown()
+	drain(6*time.Second, gs, srv)
+	return nil
 }
 
 // rekey is `parental rekey`: every device blob moves from PARENTAL_BLOB_KEY_OLD to
