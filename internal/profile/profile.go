@@ -22,6 +22,8 @@ type Profile struct {
 	// OpenVerse is the account-level OpenVerse access: off, read or read_post. Absent means
 	// off for a supervised account (see OpenVerseLevel).
 	OpenVerse string `json:"openverse,omitempty"`
+	// Fluxer is independent of OpenVerse. Supervised accounts default to off.
+	Fluxer string `json:"fluxer,omitempty"`
 }
 
 // OpenVerse levels a parent can set.
@@ -147,6 +149,9 @@ func titles(path string, ts []Title) error {
 }
 
 func (p *Profile) validate() error {
+	if err := oneOf("fluxer", p.Fluxer, "off", "chat", "chat_voice"); err != nil {
+		return err
+	}
 	if err := oneOf("openverse", p.OpenVerse, OpenVerseOff, OpenVerseRead, OpenVerseReadPost); err != nil {
 		return err
 	}

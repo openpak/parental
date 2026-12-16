@@ -567,3 +567,32 @@ func TestUnder13NeedsNoAcceptanceAndGuardianMayLeave(t *testing.T) {
 	code, body = e.do(t, parent, "DELETE", "/v1/me/supervisions/"+kid+"/"+parent, nil)
 	want(t, "owner leaves", code, 204, body)
 }
+
+func TestFluxerSupervision(t *testing.T) {
+	e := setup(t)
+	path := "/v1/me/members/" + member + "/profile"
+	code, body := e.do(t, parent, "POST", "/v1/me/members", map[string]any{"member_id": member})
+	want(t, "invite", code, 201, body)
+	write := func(actor, level string, version int, status int) {
+		code, body := e.do(t, actor, "PUT", path, map[string]any{"profile": map[string]string{"fluxer": level, "openverse": "read"}, "version": version})
+		want(t, "write "+level, code, status, body)
+	}
+	write(parent, "chat", 0, 404)
+	code, body = e.do(t, member, "POST", "/v1/me/supervisions/"+member+"/"+parent+"/accept", nil)
+	want(t, "accept", code, 204, body)
+	write(member, "chat_voice", 0, 404)
+	write(stranger, "chat_voice", 0, 404)
+	write(parent, "read_post", 0, 400)
+	for i, level := range []string{"chat_voice", "chat", "off"} {
+		write(parent, level, i, 200)
+		write(parent, "chat_voice", i, 409)
+		p, err := e.sw.GetProfile(context.Background(), &parentalv1.GetProfileRequest{MemberId: member})
+		if err != nil || !p.Supervised || p.Openverse != "read" {
+			t.Fatal(p, err)
+		}
+		var doc map[string]string
+		if json.Unmarshal([]byte(p.ProfileJson), &doc) != nil || doc["fluxer"] != level {
+			t.Fatal(doc)
+		}
+	}
+}

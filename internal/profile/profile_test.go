@@ -95,3 +95,17 @@ func TestOpenVerseLevel(t *testing.T) {
 		t.Fatal("unknown level accepted")
 	}
 }
+
+func TestFluxerModes(t *testing.T) {
+	for _, level := range []string{"off", "chat", "chat_voice"} {
+		p, b, e := Parse([]byte(`{"openverse":"read","fluxer":"` + level + `","communication":{"mode":"none"}}`))
+		if e != nil || p.Fluxer != level || p.OpenVerse != "read" || p.Communication.Mode != "none" || !strings.Contains(string(b), `"fluxer":"`+level+`"`) {
+			t.Fatalf("%s: %s %v", level, b, e)
+		}
+	}
+	for _, raw := range []string{`{"fluxer":"read_post"}`, `{"fluxer":true}`, `{"fluxer":"all"}`} {
+		if _, _, err := Parse([]byte(raw)); err == nil {
+			t.Fatal("accepted", raw)
+		}
+	}
+}

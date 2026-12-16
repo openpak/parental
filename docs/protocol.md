@@ -31,3 +31,19 @@ the caller may not see is 404.
 - `account_deleted` on the account core's stream purges the account's parental data.
 
 Console protocols stay in the adapters (`nx-pctl` for the Switch); nothing console-shaped is interpreted here.
+
+## Experimental Fluxer setting
+
+An active supervisor can set the optional `fluxer` key of the member's
+profile through the existing versioned profile route. Adapters read it in
+`GetProfile.profile_json`. No additional adapter key or migration is needed.
+Valid values are `off`, `chat` and `chat_voice`. A missing value means
+off for a supervised member. Use a read-modify-write with the current
+version to preserve unrelated limits and retry conflicts after reloading.
+
+This field is independent of OpenVerse. The website enforces age and
+communication restrictions before granting access. Chat includes private
+messages and friend requests. The voice option also includes calls,
+screen sharing and video. Deploy the validator before enabling the
+supervisor form. A deployment without Fluxer integration may store this
+field without granting any Fluxer access.
